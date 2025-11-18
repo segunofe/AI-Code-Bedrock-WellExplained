@@ -1,0 +1,50 @@
+# Import the boto3 library, which allows Python to interact with AWS services
+import boto3
+
+# Import the json library to convert between Python dictionaries and JSON strings
+import json
+
+# Import ClientError to catch and handle errors that occur when calling AWS services
+from botocore.exceptions import ClientError
+
+
+# Create the Amazon Bedrock Runtime client. Think of it as connecting to Bedrock from python using 
+brt = boto3.client("bedrock-runtime", region_name="us-east-1")
+
+# Set the model ID for Amazon Titan Text G1 - Express
+model_id = "amazon.titan-text-express-v1"
+
+# Define the input prompt
+prompt = "Describe AI to beginners"
+
+# Prepare the request payload  # This is the input you're sending to the model in python dictionary
+payload = {
+    "inputText": prompt,
+    "textGenerationConfig": {
+        "maxTokenCount": 512,  #Limits the length of the answer.
+        "temperature": 0.5     #Controls creativity (0 = safer answers, 1 = more creative).
+    }
+}
+
+# Convert the payload from python dictionary to JSON format.  JSON format is the format Bedrock expects
+body = json.dumps(payload)
+
+try:
+    # This line sends the input (body) to the specified Bedrock model (model_id) and returns the model’s response.
+    response = brt.invoke_model(            # This function sends your request to the model and waits for a response.
+        modelId=model_id,                   # This tells AWS which model to use
+        body=body,                          # actual input you’re sending to the model
+        contentType="application/json"      # tells AWS, this request (prompt) is in JSON format. Bedrock requires this to understand the input 
+    )
+
+    # This line reads the response from the model and converts it into a usable Python dictionary.
+    model_output = json.loads(response["body"].read()) #
+
+    # This line extracts the generated text from the model's response by accessing the first item 
+    # in the "results" list and retrieving its "outputText" field.
+    generated_text = model_output["results"][0]["outputText"]
+    print(generated_text)
+
+except (ClientError, Exception) as e:
+    print(f"ERROR: Can't invoke '{model_id}'. Reason: {e}")
+    exit(1)
